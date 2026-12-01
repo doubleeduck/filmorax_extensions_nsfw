@@ -17,7 +17,8 @@ const media = [
   { format: 'hls', videoUrl: 'https://phncdn.com.invalid/123.m3u8' },
 ];
 function fixture(player = {}) {
-  const calls = [];
+  const calls = [],
+    projections = [];
   const source = createSource({
     baseUrl,
     http: {
@@ -56,6 +57,7 @@ function fixture(player = {}) {
               { key: 'ph123456', title: 'Related' },
             ],
           };
+        projections.push(query.fields.cards.selector);
         return {
           cards: [
             {
@@ -73,11 +75,11 @@ function fixture(player = {}) {
       },
     },
   });
-  return { source, calls };
+  return { source, calls, projections };
 }
 
 test('Pornhub catalogue and paged search retain their sorting and validate poster origins', async () => {
-  const { source, calls } = fixture();
+  const { source, calls, projections } = fixture();
   const [, category] = await source.getFilters();
   assert.deepEqual(
     category.options.map((option) => option.value),
@@ -98,8 +100,23 @@ test('Pornhub catalogue and paged search retain their sorting and validate poste
   assert.equal(url.searchParams.get('page'), '2');
   assert.equal(result.hasMore, true);
   assert.equal(result.items.length, 1);
+  assert.deepEqual(projections, [
+    '#videoCategory > li.videoblock[data-video-vkey]',
+    '#videoSearchResult > li.videoblock[data-video-vkey]',
+  ]);
   assert.equal(result.items[0].posterUrl, 'https://pix-cdn77.phncdn.com/approved.jpg');
   assert.equal(manifest.sources[0].presentation.imageHeaders.Referer, '{baseOrigin}/');
+});
+
+test('Pornhub uses the native Newest code for catalogue and Most Recent for search', async () => {
+  const { source, calls } = fixture();
+  await source.getLatest({ page: 2 });
+  await source.search({ page: 2, selectedFilters: { sort: ['mr'], category: ['17'] } });
+  await source.search({ page: 2, searchTerm: 'fixture', selectedFilters: { sort: ['mr'] } });
+  assert.deepEqual(
+    calls.map(({ url }) => url.pathname + url.search),
+    ['/video?o=cm&page=2', '/video?c=17&o=cm&page=2', '/video/search?search=fixture&o=mr&page=2'],
+  );
 });
 
 test('Pornhub details and recommendations lead to validated native HLS and MP4', async () => {

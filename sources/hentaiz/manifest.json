@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "sourceApiVersion": 1,
+  "minRuntimeAbi": 1,
+  "id": "filmorax.source.hentaiz",
+  "name": "HentaiZ",
+  "description": "HentaiZ catalogue, search, episodes and native streams",
+  "version": "1.0.0",
+  "minAppVersion": "1.0.0",
+  "publisherKeyId": "filmorax.sources.nsfw",
+  "entrypoint": "src/index.mjs",
+  "permissions": ["http", "html"],
+  "sources": [
+    {
+      "id": "hentaiz",
+      "name": "HentaiZ",
+      "description": "HentaiZ",
+      "language": "russian",
+      "category": "anime",
+      "baseUrl": "https://hentaiz.org",
+      "isNsfw": true,
+      "supportsTorrentSearch": true,
+      "capabilities": [
+        "catalog",
+        "search",
+        "filters",
+        "metadata",
+        "playbackGroups",
+        "recommendations",
+        "streams"
+      ],
+      "parameters": {},
+      "network": {
+        "origins": ["https://hentaiz.org", "https://www.hentaiz.org"],
+        "imageOrigins": ["https://hentaiz.org", "https://www.hentaiz.org", "https://hentaiiz.org"],
+        "streamOrigins": [
+          "https://hentaiz.org",
+          "https://www.hentaiz.org",
+          "https://videos.hentaiz.org"
+        ],
+        "methods": ["GET"],
+        "maxConcurrentRequests": 4
+      },
+      "presentation": {
+        "icon": "assets/icon.png",
+        "directPlayback": false,
+        "artworkLayout": "portrait",
+        "imageHeaders": {
+          "Referer": "{baseOrigin}/"
+        }
+      }
+    }
+  ],
+  "resolvers": [
+    {
+      "id": "hentaiz.streams",
+      "sourceId": "hentaiz",
+      "schemes": ["hentaiz"],
+      "origins": []
+    }
+  ],
+  "contributions": {
+    "hostFeatures": []
+  },
+  "files": {}
+}

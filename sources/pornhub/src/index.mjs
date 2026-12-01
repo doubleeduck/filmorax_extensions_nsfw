@@ -171,16 +171,20 @@ export default function createSource(context) {
     const category = text(selectedFilters.category?.[0]);
     if (term) url.searchParams.set('search', term);
     else if (categoryId.test(category)) url.searchParams.set('c', category);
-    if (siteSorts.has(sort)) url.searchParams.set('o', sort);
+    if (siteSorts.has(sort)) {
+      // The catalogue's Newest and search's Most Recent use different codes.
+      url.searchParams.set('o', sort === 'mr' && !term ? 'cm' : sort);
+    }
     if (page > 1) url.searchParams.set('page', String(page));
     const response = await request(url.href);
     const pageUrl = response.url || url.href;
+    const listing = term ? '#videoSearchResult' : '#videoCategory';
     const data = object(
       await context.html.extract(
         text(response.body),
         {
           fields: {
-            cards: { selector: cardSelector, all: true, fields: cardFields },
+            cards: { selector: listing + ' > ' + cardSelector, all: true, fields: cardFields },
             next: { selector: '.page_next a[href]', attr: 'href' },
           },
         },
