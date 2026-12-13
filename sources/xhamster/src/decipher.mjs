@@ -53,6 +53,7 @@ function decipher(hex) {
 export function decipherUrl(value) {
   value = String(value ?? '').trim();
   if (/^[0-9a-f]{12,}$/i.test(value)) return decipher(value);
+  if (/^[A-Za-z0-9_-]+$/.test(value)) return decodeEnvelope(value);
   try {
     const uri = new URL(value),
       match = /^\/([0-9a-f]{12,})([/,].+)$/i.exec(uri.pathname);
@@ -63,4 +64,87 @@ export function decipherUrl(value) {
   } catch {
     return value;
   }
+}
+
+const alphabet = 'mK5kEwoGMevnTQcqLdYz-jt394J6xy_10hSIPAROBW8lCUrZiHVDp2gNufsbX7aF';
+const envelopeKey = 1237489019;
+const algorithms = [4, 5, 1, 0, 2, 3];
+const rotate = (value, bits) => (value << bits) | (value >>> (32 - bits));
+
+function step(algorithm, state) {
+  const multiply = Math.imul;
+  switch (algorithm) {
+    case 0: {
+      state = (state + 0x8164d35d) >>> 0;
+      const mixed = multiply(state ^ (state >>> 15), 0x37c82373);
+      const value = multiply(mixed ^ (mixed >>> 13), 0xa4955d1);
+      return [state, value ^ (value >>> 16)];
+    }
+    case 1:
+      state = (multiply(state, 0xc2569a5d) + 0x299b133) >>> 0;
+      return [state, (state ^ (state >>> 17)) >>> ((state >>> 28) + 8)];
+    case 2: {
+      state = (state + 0x697d0bb7) >>> 0;
+      const mixed = state ^ (state << 7);
+      return [state, multiply(mixed ^ (mixed >>> 11), 0xfb43a483) >>> 19];
+    }
+    case 3: {
+      state = (state + 0xe5939839) >>> 0;
+      const mixed = ((rotate(state, 11) ^ state) + 0x2965c351) >>> 0;
+      return [state, multiply(mixed ^ (mixed >>> 12), 0x228ce65) >>> 21];
+    }
+    case 4:
+      state = (multiply(state, 0xaadad1e9) + 0xec5e86a1) >>> 0;
+      return [state, rotate(state ^ (state >>> 13), 32 - (state >>> 27))];
+    default: {
+      state = (state + 0xa645b893) >>> 0;
+      const mixed = multiply(state, 0x6a077c9d);
+      const value = multiply(mixed ^ (mixed >>> 16), 0xd6ea4269);
+      return [state, (value ^ (value >>> 12) ^ (state >>> 7)) >>> 8];
+    }
+  }
+}
+
+// The public player's current URL format has a seed trailer and a checksum.
+export function decodeEnvelope(value) {
+  if (
+    typeof value !== 'string' ||
+    value.length < 8 ||
+    value.length > 32768 ||
+    value.length % 4 === 1
+  )
+    return '';
+  const bytes = [];
+  let accumulator = 0,
+    bits = 0;
+  for (const char of value) {
+    const digit = alphabet.indexOf(char);
+    if (digit < 0) return '';
+    accumulator = (accumulator << 6) | digit;
+    bits += 6;
+    if (bits >= 8) {
+      bits -= 8;
+      bytes.push((accumulator >>> bits) & 255);
+    }
+  }
+  const end = bytes.length - 4;
+  if (end < 2) return '';
+  const seed =
+    ((bytes[end] | (bytes[end + 1] << 8) | (bytes[end + 2] << 16) | (bytes[end + 3] << 24)) ^
+      envelopeKey) >>>
+    0;
+  const algorithm = algorithms[(Math.imul(seed, 0xe8980ba3) >>> 16) % algorithms.length];
+  let state = (seed + envelopeKey) >>> 0,
+    checksum = envelopeKey;
+  const plaintext = [];
+  for (let i = 0; i < end; i++) {
+    const [next, mask] = step(algorithm, state);
+    state = next;
+    const byte = bytes[i] ^ (mask & 255);
+    if (i === end - 1) return checksum >>> 24 === byte ? String.fromCharCode(...plaintext) : '';
+    if (byte < 32 || byte > 126) return '';
+    checksum = Math.imul(checksum ^ byte, 0x7b18fb91);
+    plaintext.push(byte);
+  }
+  return '';
 }

@@ -1,6 +1,6 @@
 import { text, array, object, first, dedupe, fail, jsonObjectAfter } from '../../../sdk/video.mjs';
 import { parseLiteral } from '../../../sdk/literal.mjs';
-import { decipherUrl } from './decipher.mjs';
+import { decipherUrl, decodeEnvelope } from './decipher.mjs';
 const isSite = (host) =>
   ['xhamster.com', 'xhamster.one', 'xhamster.desi', 'xhms.pro', 'xhday.com', 'xhvid.com'].some(
     (v) => host === v || host.endsWith('.' + v),
@@ -148,15 +148,22 @@ export function nativeVariants(data, headers, page) {
   const video = object(data.videoModel),
     sources = object(data.xplayerSettings?.sources),
     variants = [];
-  const add = (raw, hint = '', preferred = false) => {
+  let revisions = {};
+  try {
+    revisions = object(JSON.parse(decodeEnvelope(data.xplayerRev)));
+  } catch {}
+  const add = (raw, hint = '', preferred = false, revision = '') => {
     try {
       const value = decipherUrl(raw);
       if (!text(value)) return;
-      const uri = new URL(value, page),
-        blocked =
-          uri.hostname.endsWith('.xhcdn.com') &&
-          uri.href.includes('.mp4') &&
-          (uri.href.includes('limit=') || uri.href.includes('/speed=0/'));
+      const uri = new URL(value, page);
+      if (!uri.hostname.endsWith('.xhcdn.com') || uri.username || uri.password || uri.port) return;
+      const replacement = revisions[revision];
+      if (/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(replacement ?? ''))
+        uri.hostname = replacement + uri.hostname.slice(uri.hostname.indexOf('.'));
+      const blocked =
+        uri.href.includes('.mp4') &&
+        (uri.href.includes('limit=') || uri.href.includes('/speed=0/'));
       if (
         uri.protocol !== 'https:' ||
         blocked ||
@@ -179,9 +186,9 @@ export function nativeVariants(data, headers, page) {
     groups = 'url' in hls || 'fallback' in hls ? [['', hls]] : Object.entries(hls),
     priority = (name) => ({ h264: 0, '': 1, vp9: 2, av1: 3 })[name.toLowerCase()] ?? 4;
   groups.sort(([a], [b]) => priority(a) - priority(b));
-  for (const [, group] of groups) {
-    add(group?.url, 'auto', true);
-    if (!variants.length) add(group?.fallback, 'auto', true);
+  for (const [codec, group] of groups) {
+    add(group?.url, 'auto', true, 'hls.' + codec);
+    if (!variants.length) add(group?.fallback, 'auto', true, 'hls.' + codec + '.fallback');
     if (variants.length) return variants;
   }
   for (const [codec, formats] of Object.entries(object(video.sources)))
@@ -190,9 +197,10 @@ export function nativeVariants(data, headers, page) {
         if (typeof url === 'string') add(url, quality);
   for (const [codec, rows] of Object.entries(object(sources.standard)))
     if (['h264', 'av1', 'vp9'].includes(codec.toLowerCase()))
-      for (const row of array(rows)) {
-        add(row.url, first(row.quality, row.label));
-        add(row.fallback, first(row.quality, row.label));
+      for (const [index, row] of array(rows).entries()) {
+        const key = 'standard.' + codec + '.' + (text(row.quality) || index);
+        add(row.url, first(row.quality, row.label), false, key + '.prime');
+        add(row.fallback, first(row.quality, row.label), false, key + '.fallback');
       }
   const unique = dedupe(variants, (v) => `${v.url}:${v.quality}`),
     max = Math.max(0, ...unique.map((v) => Number(v.quality) || 0));

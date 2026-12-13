@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { decipherUrl } from '../sources/xhamster/src/decipher.mjs';
+import { decipherUrl, decodeEnvelope } from '../sources/xhamster/src/decipher.mjs';
 import createSource, { nativeVariants, sitePath } from '../sources/xhamster/src/index.mjs';
 test('xHamster decrypts current native URL and keeps H264 HLS without duplicate codecs or blocked MP4', () => {
   const vector =
@@ -64,4 +64,19 @@ test('xHamster applies supported sort routes to the catalogue, category and sear
     assert.equal(calls.at(-1).searchParams.get('sort'), searchSort);
     assert.equal(calls.at(-1).searchParams.get('page'), '2');
   }
+});
+
+test('xHamster decodes the current HLS format and uses the CDN label from the player revision', () => {
+  const url = 'DoZp1_CAyrBSd0aTfL6ZsiWhcUC84-NfUz1cjU9Fu49blmaRaChc_ED5YL';
+  const revision = '_HJ4iisSgbZPC9n7qXqwBr0b_c4iPqM27Gfe';
+  assert.equal(decipherUrl(url), 'https://video-h.xhcdn.com/example.m3u8');
+  assert.equal(decodeEnvelope('a' + url.slice(1)), '');
+  const [variant] = nativeVariants(
+    {
+      xplayerRev: revision,
+      xplayerSettings: { sources: { hls: { h264: { url } } } },
+    },
+    {},
+  );
+  assert.equal(variant.url, 'https://video-a.xhcdn.com/example.m3u8');
 });
