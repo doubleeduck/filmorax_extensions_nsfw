@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "origin": "FilmoraX extensions authoring workspace",
   "sha256": {
-    "engines/anitokyo.mjs": "63fd0cfcb80528244c139331c1471f9ae6dce51bf38acc19a022666a34e6063f",
+    "engines/anitokyo.mjs": "823115b797ea6e73a34c6d9e29cd357e48c742d06ba773c4a429df13d730de99",
     "resolvers/cdnvideohub.mjs": "b166a66755d8978fd08cb11b47e86467b23039901cde6500157cd714dc33a883",
     "resolvers/collaps.mjs": "09e35141a4db855ee7bd53d40e6ab52421178388cfb111e3cae1f74a463d36a7",
     "resolvers/kodik.mjs": "72da7387c6dc49394d1878a9045a42c7c20ff0bd7c009d2e2bc8484b08a53107",

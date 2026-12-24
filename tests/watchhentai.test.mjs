@@ -7,6 +7,7 @@ import {
   isLocalPlayer,
 } from '../sources/watchhentai/src/player.mjs';
 import createSource from '../sources/watchhentai/src/index.mjs';
+import manifest from '../sources/watchhentai/manifest.json' with { type: 'json' };
 const encode = (value) =>
   Buffer.from(
     [...Buffer.from(Buffer.from(value).toString('base64')).reverse()].map(
@@ -14,7 +15,8 @@ const encode = (value) =>
     ),
   ).toString('base64url');
 test('WatchHentai decodes current source envelopes and preserves legacy configurations', () => {
-  const url = 'https://hstorage.xyz/fixture_1080p.mp4?token=test';
+  const url = 'https://userfiles.net/fixture_1080p.mp4?token=test';
+  assert.ok(manifest.sources[0].network.streamOrigins.includes(new URL(url).origin));
   assert.equal(decodeMediaUrl(encode(url)), url);
   assert.equal(decodeMediaUrl('not-valid'), '');
   const variants = htmlVariants(`var whJwSources = [{"file":"${encode(url)}","label":"1080p"}];`, {

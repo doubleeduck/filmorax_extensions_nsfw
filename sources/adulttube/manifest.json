@@ -17,7 +17,7 @@
       "description": "source.description.adulttube",
       "language": "international",
       "category": "movies",
-      "baseUrl": "https://hot.mat6tube.com",
+      "baseUrl": "https://adult.mat6tube.com",
       "isNsfw": true,
       "supportsTorrentSearch": false,
       "capabilities": [
@@ -37,6 +37,7 @@
           "https://mat6tube.com",
           "https://wow.mat6tube.com",
           "https://hot.mat6tube.com",
+          "https://adult.mat6tube.com",
           "https://nmcorp.video",
           "https://cdn.noodlemagazine.com"
         ],
@@ -50,7 +51,8 @@
           "https://vkuser.net",
           "https://vkuserphoto.ru",
           "https://okcdn.ru",
-          "https://mycdn.me"
+          "https://mycdn.me",
+          "https://pvvstream.pro"
         ],
         "streamOrigins": [
           "https://cdn.noodlemagazine.com",
@@ -107,7 +109,7 @@
           "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
           "Accept": "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8",
           "Accept-Language": "en-US,en;q=0.9,ru;q=0.7",
-          "Referer": "https://hot.mat6tube.com/"
+          "Referer": "{baseOrigin}/"
         }
       }
     }
@@ -121,6 +123,7 @@
         "https://mat6tube.com",
         "https://wow.mat6tube.com",
         "https://hot.mat6tube.com",
+        "https://adult.mat6tube.com",
         "https://nmcorp.video"
       ]
     }

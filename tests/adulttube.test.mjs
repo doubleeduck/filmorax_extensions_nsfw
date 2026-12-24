@@ -12,7 +12,7 @@ test('AdultTube media session stays scoped to its CDN without a blank sign-in pa
   assert.equal(source.web, undefined);
   assert.equal(source.network.userAgentProfile, 'browser');
   assert.ok(source.network.origins.includes('https://cdn.noodlemagazine.com'));
-  for (const origin of ['https://vkuserphoto.ru', 'https://okcdn.ru']) {
+  for (const origin of ['https://vkuserphoto.ru', 'https://okcdn.ru', 'https://pvvstream.pro']) {
     assert.ok(source.network.imageOrigins.includes(origin));
     assert.equal(source.network.authOrigins.includes(origin), false);
     assert.equal(source.network.browserMediaOrigins.includes(origin), false);
@@ -72,7 +72,7 @@ test('AdultTube native CDN streams omit page headers and retain signed URLs', as
   assert.equal(result.variants[0].refreshBeforePlay, true);
   assert.equal(result.variants[0].mimeType, 'video/mp4');
   assert.deepEqual(result.variants[0].headers, {});
-  assert.equal(manifest.sources[0].presentation.imageHeaders.Referer, 'https://hot.mat6tube.com/');
+  assert.equal(manifest.sources[0].presentation.imageHeaders.Referer, '{baseOrigin}/');
 });
 
 test('AdultTube delegates protected media to the host without blocking it with a native HEAD', async () => {
@@ -296,13 +296,39 @@ test('a full-word search 404 uses prefix pagination and returns only full-term m
   assert.equal(page.hasMore, true);
 });
 
-test('an undeclared thumbnail CDN cannot invalidate a search result page', async () => {
+test('new poster CDNs pass through to the host without an extension allowlist', async () => {
   const { source } = searchFixture({
-    image: { lazy: 'https://unlisted.example/cover.jpg', src: '/approved.jpg' },
+    image: { lazy: '//img77.pvvstream.pro/cover.jpg', src: '/placeholder.jpg' },
   });
   const page = await source.search();
-  assert.ok(page.items.length > 0);
-  assert.ok(page.items.every((item) => new URL(item.posterUrl).pathname === '/approved.jpg'));
+  assert.equal(page.items[0].posterUrl, 'https://img77.pvvstream.pro/cover.jpg');
+  const future = searchFixture({ image: { src: 'https://new-cdn.example/cover.webp' } });
+  assert.equal(
+    (await future.source.search()).items[0].posterUrl,
+    'https://new-cdn.example/cover.webp',
+  );
+});
+
+test('stream resolution uses the final mirror as the referring origin', async () => {
+  const page = 'https://adult.mat6tube.com/watch/1_2';
+  const stream = 'https://cdn.pvvstream.pro/video.mp4?secure=fixture';
+  const source = createSource({
+    baseUrl: 'https://hot.mat6tube.com',
+    settings: { network: async () => ({}) },
+    html: { extract: async () => ({}) },
+    http: {
+      request: async () => ({
+        url: page,
+        body: `window.playlist = {sources: [{file:"${stream}",label:"480",type:"mp4"}]};`,
+      }),
+    },
+  });
+  const { variants } = await source.resolveStream({
+    url: 'https://hot.mat6tube.com/watch/1_2',
+  });
+  assert.equal(variants[0].url, stream);
+  assert.equal(variants[0].headers.Referer, 'https://adult.mat6tube.com/');
+  assert.equal(variants[0].refreshBeforePlay, true);
 });
 
 test('canonical mirror watch URLs remain natively resolvable after a search redirect', async () => {

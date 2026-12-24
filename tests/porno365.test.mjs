@@ -32,14 +32,14 @@ test('Porno365 uses the requested mirror and follows a labelled next-page link',
                     url: 'http://4porno365.fun/movie/51016',
                     title: 'Example title',
                     image: {
-                      lazy: 'https://unknown.example/poster.jpg',
-                      src: 'http://pic.vidd365.com/poster.jpg',
+                      lazy: 'data:image/gif;base64,AAAA',
+                      src: '//i.vidd365.com/poster.jpg',
                     },
                   },
                   {
                     url: '/movie/51017',
                     title: 'Another title',
-                    image: { src: 'https://unknown.example/poster.jpg' },
+                    image: { src: 'https://new-cdn.example/poster.jpg' },
                   },
                 ],
                 next: [{ url: 'http://4porno365.fun/2', label: 'Показать еще' }],
@@ -51,12 +51,12 @@ test('Porno365 uses the requested mirror and follows a labelled next-page link',
   assert.ok(definition.network.origins.includes(definition.baseUrl));
   assert.ok(definition.network.origins.includes('http://4porno365.fun'));
   assert.ok(manifest.resolvers[0].origins.includes('http://4porno365.fun'));
-  assert.ok(definition.network.imageOrigins.includes('https://pic.vidd365.com'));
+  assert.ok(definition.network.imageOrigins.includes('https://i.vidd365.com'));
   const result = await source.getLatest();
   assert.equal(requests[0], 'https://t.porno365.golf/');
   assert.deepEqual(
     result.items.map((item) => item.posterUrl),
-    ['https://pic.vidd365.com/poster.jpg', ''],
+    ['https://i.vidd365.com/poster.jpg', 'https://new-cdn.example/poster.jpg'],
   );
   assert.equal(result.hasMore, true);
 });

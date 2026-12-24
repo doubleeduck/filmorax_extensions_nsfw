@@ -35,7 +35,7 @@
       "network": {
         "origins": ["https://watchhentai.net"],
         "imageOrigins": ["https://watchhentai.net"],
-        "streamOrigins": ["https://hstorage.xyz"],
+        "streamOrigins": ["https://hstorage.xyz", "https://userfiles.net"],
         "methods": ["GET"],
         "maxConcurrentRequests": 4,
         "allowUserBaseUrl": true,

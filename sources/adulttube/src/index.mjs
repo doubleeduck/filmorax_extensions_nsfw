@@ -30,23 +30,10 @@ const absolute = (value, base) => {
     return '';
   }
 };
-// A thumbnail from an unlisted CDN must not invalidate the whole catalogue
-// page in the host. Keep these suffixes in sync with network.imageOrigins.
-const posterHosts =
-  /(?:^|\.)(?:mat6tube\.com|noodlemagazine\.com|userapi\.com|vkuser\.net|vkuserphoto\.ru|okcdn\.ru|mycdn\.me)$/i;
-function posterUrl(values, page, base) {
-  const pageOrigin = new URL(page).origin,
-    baseOrigin = new URL(base).origin;
+function posterUrl(values, page) {
   for (const value of values) {
     const url = absolute(value, page);
-    if (!url) continue;
-    const uri = new URL(url);
-    if (
-      uri.origin === pageOrigin ||
-      uri.origin === baseOrigin ||
-      (uri.protocol === 'https:' && !uri.port && posterHosts.test(uri.hostname))
-    )
-      return url;
+    if (url && !new URL(url).hash) return url;
   }
   return '';
 }
@@ -91,11 +78,11 @@ const formatDuration = (seconds) => {
     ? `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}:${s}`
     : `${minutes}:${s}`;
 };
-function card(row, page, base) {
+function card(row, page) {
   const path = watchPath(row.url),
     title = first(row.title, row.image?.alt);
   if (!path || !title) return null;
-  const poster = posterUrl([row.image?.lazy, row.image?.src, row.image?.fallback], page, base);
+  const poster = posterUrl([row.image?.lazy, row.image?.src, row.image?.fallback], page);
   return {
     id: 'adulttube-' + encodeURIComponent(path),
     webUrl: new URL(path, page).href,
@@ -189,7 +176,6 @@ export default function createSource(context) {
     });
     return { html: text(response.body), url: response.url || url };
   }
-  const request = async (url, options) => (await requestPage(url, options)).html;
   async function search({ page = 1, searchTerm = '', selectedFilters = {} } = {}) {
     page = Math.max(1, Math.trunc(Number(page)) || 1);
     const base = await origin();
@@ -250,7 +236,7 @@ export default function createSource(context) {
       ),
       items = dedupe(
         array(data.cards)
-          .map((row) => card(row, response.url, base))
+          .map((row) => card(row, response.url))
           .filter(
             (row) =>
               row &&
@@ -288,11 +274,11 @@ export default function createSource(context) {
       ),
       title = first(data.title, data.heading);
     if (!title) return null;
-    const poster = posterUrl([data.poster], response.url, base),
+    const poster = posterUrl([data.poster], response.url),
       duration = Number(data.duration) || null;
     return {
       id: 'adulttube-' + encodeURIComponent(path),
-      webUrl: new URL(path, base).href,
+      webUrl: response.url,
       title,
       kind: 'movie',
       subtitle: duration == null ? '' : formatDuration(duration),
@@ -313,7 +299,7 @@ export default function createSource(context) {
               id: `${itemId}-video`,
               title,
               number: '1',
-              url: base + path,
+              url: response.url,
               durationSeconds: duration,
             },
           ],
@@ -321,7 +307,7 @@ export default function createSource(context) {
       ],
       relatedItems: dedupe(
         array(data.related)
-          .map((row) => card(row, response.url, base))
+          .map((row) => card(row, response.url))
           .filter((v) => v && v.id !== itemId),
         (v) => v.id,
       ).slice(0, 48),
@@ -343,20 +329,20 @@ export default function createSource(context) {
       uri.password
     )
       throw fail('Unsupported AdultTube URL');
-    const headers = { Referer: base + '/' },
-      html = await request(url, { referer: base + '/recent' });
-    let result = await streamVariants(context, html, headers);
+    const page = await requestPage(url, { referer: base + '/recent' }),
+      headers = { Referer: new URL(page.url).origin + '/' };
+    let result = await streamVariants(context, page.html, headers);
     if (!result.variants.length && result.embed) {
-      const embed = new URL(result.embed);
+      const embed = new URL(result.embed, page.url);
       if (embed.hostname === 'nmcorp.video' && embed.pathname.startsWith('/player/'))
         result = await streamVariants(
           context,
-          await request(embed.href, { referer: url }),
+          (await requestPage(embed.href, { referer: page.url })).html,
           headers,
         );
     }
     if (!result.variants.length)
-      throw fail('AdultTube player has no playable files', 'stream_unavailable');
+      throw fail('AdultTube player has no playable files', 'source_unavailable');
     // The host media broker owns CDN access. A HEAD request from the JS HTTP
     // transport can be challenged even when the browser media transport works.
     return { variants: result.variants };

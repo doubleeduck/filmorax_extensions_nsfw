@@ -80,14 +80,14 @@ const linked = (selector) => ({
   all: true,
   fields: { url: { attr: 'href' }, name: { text: true } },
 });
-const imageCdn = /(?:^|\.)(?:vidb365\.com|pic\.vidd365\.com)$/i;
+const legacyHttpsArtwork = /(?:^|\.)(?:vidb365\.com|vidd365\.com)$/i;
 function artwork(page, ...values) {
-  const origin = new URL(page).origin;
   for (const value of values) {
     const uri = httpUrl(value, page);
     if (!uri || uri.hash) continue;
-    if (uri.origin === origin) return uri.href;
-    if (!uri.port && imageCdn.test(uri.hostname)) return uri.href.replace(/^http:/, 'https:');
+    if (!uri.port && legacyHttpsArtwork.test(uri.hostname))
+      return uri.href.replace(/^http:/, 'https:');
+    return uri.href;
   }
   return '';
 }

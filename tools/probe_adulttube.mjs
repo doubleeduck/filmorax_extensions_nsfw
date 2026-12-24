@@ -1,10 +1,12 @@
 import createSource from '../sources/adulttube/src/index.mjs';
+import manifest from '../sources/adulttube/manifest.json' with { type: 'json' };
 
 // Public, unauthenticated diagnostic. Never print cookies, signed URLs or HTML.
 const browserUserAgent =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36';
 const base =
-  process.argv.find((value) => value.startsWith('--base='))?.slice(7) || 'https://hot.mat6tube.com';
+  process.argv.find((value) => value.startsWith('--base='))?.slice(7) ||
+  manifest.sources[0].baseUrl;
 const ids = process.argv.slice(2).filter((value) => !value.startsWith('--'));
 const meta = (html, property) => {
   for (const match of html.matchAll(/<meta\b[^>]*>/gi)) {
