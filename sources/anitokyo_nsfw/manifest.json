@@ -14,7 +14,7 @@
     {
       "id": "anitokyo_nsfw",
       "name": "Anitokyo (NSFW)",
-      "description": "source.description.anitokyo_nsfw",
+      "description": "NSFW Anitokyo catalog with advanced filters, voice tracks, and Kodik playback.",
       "language": "russian",
       "category": "anime",
       "baseUrl": "https://anitokyo.tv",

@@ -14,7 +14,7 @@
     {
       "id": "xhamster",
       "name": "xHamster",
-      "description": "source.description.xhamster",
+      "description": "International NSFW xHamster video catalog with xPlayer stream extraction.",
       "language": "international",
       "category": "movies",
       "baseUrl": "https://xhamster.com",

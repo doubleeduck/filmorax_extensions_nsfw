@@ -14,7 +14,7 @@
     {
       "id": "eporner",
       "name": "Eporner",
-      "description": "source.description.eporner",
+      "description": "International NSFW video catalog powered by the official Eporner API with fresh direct streams.",
       "language": "international",
       "category": "movies",
       "baseUrl": "https://www.eporner.com",

@@ -14,7 +14,7 @@
     {
       "id": "adulttube",
       "name": "AdultTube",
-      "description": "source.description.adulttube",
+      "description": "NSFW search-first video catalog with direct MP4 streams.",
       "language": "international",
       "category": "movies",
       "baseUrl": "https://adult.mat6tube.com",

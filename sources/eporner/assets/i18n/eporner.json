@@ -1,0 +1,49 @@
+{
+  "description": {
+    "ru": "Международный NSFW-видеокаталог на официальном API Eporner со свежими прямыми потоками."
+  },
+  "categories.hint": {
+    "en": "Press a category to include it, press again to exclude it.",
+    "ru": "Нажмите категорию: включить → исключить → сбросить."
+  },
+  "source_filter.production": {
+    "en": "Production",
+    "ru": "Производство"
+  },
+  "source_filter.production_catalog_only": {
+    "en": "Applied when browsing the catalogue.",
+    "ru": "Работает при просмотре каталога."
+  },
+  "source_filter.production.all": {
+    "en": "All",
+    "ru": "Все"
+  },
+  "source_filter.production.professional": {
+    "en": "Professional",
+    "ru": "Профессиональное"
+  },
+  "source_filter.production.homemade": {
+    "en": "Homemade",
+    "ru": "Домашнее"
+  },
+  "source_filter.categories": {
+    "en": "Categories",
+    "ru": "Категории"
+  },
+  "source_filter.duration_minutes": {
+    "en": "Duration (minutes)",
+    "ru": "Длительность (минуты)"
+  },
+  "source_filter.duration_minutes_description": {
+    "en": "0–60 minutes; a “to” value above 60 removes the upper limit.",
+    "ru": "От 0 до 60 минут; значение «До» больше 60 снимает верхнюю границу."
+  },
+  "source_filter.duration_min_placeholder": {
+    "en": "0",
+    "ru": "0"
+  },
+  "source_filter.duration_max_placeholder": {
+    "en": "60+",
+    "ru": "60+"
+  }
+}

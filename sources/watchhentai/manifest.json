@@ -14,7 +14,7 @@
     {
       "id": "watchhentai",
       "name": "WatchHentai",
-      "description": "source.description.watchhentai",
+      "description": "English NSFW hentai series catalog with filters, related titles, and direct HD streams.",
       "language": "english",
       "category": "anime",
       "baseUrl": "https://watchhentai.net",

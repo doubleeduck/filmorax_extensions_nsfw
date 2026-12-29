@@ -51,7 +51,7 @@ export const filters = [
   {
     id: 'categories',
     title: 'source_filter.categories',
-    description: 'source_filter.eporner_categories_description',
+    description: 'categories.hint',
     kind: 'triStateMultiSelect',
     options: categories,
   },
