@@ -101,11 +101,40 @@ test('Pornhub catalogue and paged search retain their sorting and validate poste
   assert.equal(result.hasMore, true);
   assert.equal(result.items.length, 1);
   assert.deepEqual(projections, [
-    '#videoCategory > li.videoblock[data-video-vkey]',
-    '#videoSearchResult > li.videoblock[data-video-vkey]',
+    '#videoCategory > li.videoblock[data-video-vkey], ul.videoList.browseVideo-tabSplit > li[data-video-vkey]',
+    '#videoSearchResult > li.videoblock[data-video-vkey], #videoListSearchResults > li[data-video-vkey]',
   ]);
   assert.equal(result.items[0].posterUrl, 'https://pix-cdn77.phncdn.com/approved.jpg');
   assert.equal(manifest.sources[0].presentation.imageHeaders.Referer, '{baseOrigin}/');
+});
+
+test('mobile Pornhub cards use the image hint and poster, including related videos', async () => {
+  const source = createSource({
+    baseUrl,
+    http: { request: async ({ url }) => ({ url, body: '<html></html>' }) },
+    html: {
+      extract: async (_, { fields }) => {
+        const projection = fields.cards ?? fields.related;
+        assert.equal(projection.fields.alt.attr, 'alt');
+        assert.equal(projection.fields.poster.attr, 'data-poster');
+        const card = {
+          key: 'phabc321',
+          alt: 'Mobile item',
+          poster: '//pix-fl.phncdn.com/image.jpg',
+          image: 'data:image/gif;base64,blank',
+        };
+        if (fields.cards) return { cards: [card], next: '/video?page=2' };
+        assert.match(projection.selector, /#relatedVideos > li\[data-video-vkey\]/);
+        return { title: 'Example', related: [card] };
+      },
+    },
+  });
+  const result = await source.search();
+  assert.equal(result.hasMore, true);
+  assert.equal(result.items[0].title, 'Mobile item');
+  assert.equal(result.items[0].posterUrl, 'https://pix-fl.phncdn.com/image.jpg');
+  const detail = await source.loadDetails({ itemId: 'pornhub-phabcdef' });
+  assert.deepEqual(detail.relatedItems, result.items);
 });
 
 test('Pornhub uses the native Newest code for catalogue and Most Recent for search', async () => {

@@ -5,7 +5,7 @@
   "id": "filmorax.source.pornhub",
   "name": "Pornhub",
   "description": "Pornhub catalogue, search, categories and native streams",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "minAppVersion": "1.0.0",
   "publisherKeyId": "filmorax.sources.nsfw",
   "entrypoint": "src/index.mjs",

@@ -34,28 +34,32 @@ const meta = (name) => ({
   selector: `meta[property="${name}"],meta[name="${name}"]`,
   attr: 'content',
 });
-const cardFields = {
-  url: { attr: 'href' },
-  title: { attr: 'title' },
-  aria: { attr: 'aria-label' },
-  html: { outerHtml: true },
-  image: {
-    selector: 'img',
-    fields: {
-      lazy: { attr: 'data-src' },
-      src: { attr: 'src' },
-      srcset: { attr: 'srcset' },
-      lazyset: { attr: 'data-srcset' },
-      alt: { attr: 'alt' },
-      title: { attr: 'title' },
+const cardLinks = {
+  selector: 'a[href*="/videos/"],a[href*="/movies/"]',
+  all: true,
+  fields: {
+    url: { attr: 'href' },
+    title: { attr: 'title' },
+    aria: { attr: 'aria-label' },
+    html: { outerHtml: true },
+    image: {
+      selector: 'img',
+      fields: {
+        lazy: { attr: 'data-src' },
+        src: { attr: 'src' },
+        srcset: { attr: 'srcset' },
+        lazyset: { attr: 'data-srcset' },
+        alt: { attr: 'alt' },
+        title: { attr: 'title' },
+      },
     },
-  },
-  sprite: { selector: '[data-sprite]', attr: 'data-sprite' },
-  poster: { selector: 'video', attr: 'poster' },
-  duration: { selector: '[class*="duration"],[class*="time"]', text: true },
-  parentDuration: {
-    ascend: 1,
-    fields: { value: { selector: '[class*="duration"],[class*="time"]', text: true } },
+    sprite: { selector: '[data-sprite]', attr: 'data-sprite' },
+    poster: { selector: 'video', attr: 'poster' },
+    duration: { selector: '[class*="duration"],[class*="time"]', text: true },
+    parentDuration: {
+      ascend: 1,
+      fields: { value: { selector: '[class*="duration"],[class*="time"]', text: true } },
+    },
   },
 };
 function initials(html) {
@@ -84,8 +88,23 @@ function posterMap(value) {
   }
   return result;
 }
-const absolute = (value, base) =>
-  text(value) && !text(value).startsWith('data:') ? new URL(value, base).href : '';
+function posterUrl(base, ...values) {
+  for (const value of values) {
+    if (typeof value !== 'string' || !value.trim() || value.startsWith('data:')) continue;
+    try {
+      const url = new URL(value, base);
+      if (
+        url.protocol === 'https:' &&
+        !url.username &&
+        !url.password &&
+        !url.port &&
+        /(?:^|\.)(?:xhcdn|xhamster|flixcdn)\.com$/i.test(url.hostname)
+      )
+        return url.href;
+    } catch {}
+  }
+  return '';
+}
 const tagsFromTitle = (value) =>
   value
     .split(/[,/|]/)
@@ -116,17 +135,15 @@ function cards(rows, base, posters, exclude = '') {
             row.image?.title,
             titleFromPath(path),
           ),
-          poster = absolute(
-            first(
-              row.image?.lazy,
-              srcset(row.image?.srcset),
-              srcset(row.image?.lazyset),
-              posters.get(path),
-              row.image?.src,
-              sprite(row.sprite),
-              row.poster,
-            ),
+          poster = posterUrl(
             base,
+            row.image?.lazy,
+            srcset(row.image?.srcset),
+            srcset(row.image?.lazyset),
+            posters?.get(path),
+            row.image?.src,
+            sprite(row.sprite),
+            row.poster,
           );
         return {
           id: 'xhamster-' + encodeURIComponent(path),
@@ -143,6 +160,47 @@ function cards(rows, base, posters, exclude = '') {
       .filter((v) => v && v.id !== exclude),
     (v) => v.id,
   );
+}
+// Mobile HTML contains only the first few visible links. The site's initial
+// catalogue and search payloads include the entire page in display order.
+function publishedCards(entries, base, exclude = '') {
+  const rows = entries
+    .filter(
+      (entry) =>
+        entry?.videoType === 'video' && entry.cover !== 'plug' && !entry.isPremium && !entry.isPaid,
+    )
+    .map((entry) => ({
+      url: entry.pageURL,
+      title: entry.title,
+      duration:
+        Number.isInteger(entry.duration) && entry.duration > 0
+          ? formatDuration(entry.duration)
+          : '',
+      image: { lazy: entry.thumbURL, src: entry.imageURL },
+      poster: entry.previewThumbURL,
+      sprite: entry.spriteURL,
+    }));
+  return cards(rows, base, null, exclude);
+}
+function catalogPage(data, base, page) {
+  const layout = data.layoutPage;
+  const list = data.searchResult ?? layout?.videoListProps;
+  const entries = list?.videoThumbProps;
+  if (!Array.isArray(entries)) return null;
+  const current = Number(
+    data.pagination?.active ??
+      layout?.paginationProps?.currentPageNumber ??
+      list.statistics?.page ??
+      data.page ??
+      page,
+  );
+  if (current < page) return { items: [], hasMore: false };
+  const items = publishedCards(entries, base).slice(0, 200);
+  const last = Number(data.pagination?.maxPages ?? layout?.paginationProps?.lastPageNumber);
+  // Mobile feeds can count ad slots in perPage (48 slots, 46 videos).
+  const hasMore =
+    last > 0 ? current < last : entries.length >= Math.min(46, Number(data.perPage) || 46);
+  return { items, hasMore: items.length > 0 && hasMore };
 }
 export function nativeVariants(data, headers, page) {
   const video = object(data.videoModel),
@@ -232,7 +290,6 @@ export default function createSource(context) {
             method: 'GET',
             url: url.href,
             responseType: 'text',
-            userAgentProfile: 'browser',
             headers: {
               Accept: 'text/html',
               'Accept-Language': 'en-US,en;q=0.9,ru;q=0.7',
@@ -312,20 +369,16 @@ export default function createSource(context) {
       },
     ];
   }
-  async function catalog(path, params = {}) {
-    const { base, html } = await get(path, params),
-      rows = array(
-        await context.html.extract(html, {
-          selector: 'a[href*="/videos/"],a[href*="/movies/"]',
-          all: true,
-          fields: cardFields,
-        }),
-      ),
-      items = cards(rows, base, posterMap(initials(html))).slice(0, 36);
+  async function catalog(path, page, params) {
+    const { base, html } = params
+      ? await get(path, page > 1 ? { ...params, page } : params)
+      : await get(page > 1 ? path + '/' + page : path);
+    const initial = initials(html);
+    const published = catalogPage(initial, base, page);
+    if (published) return published;
+    const rows = array(await context.html.extract(html, cardLinks));
+    const items = cards(rows, base, posterMap(initial)).slice(0, 200);
     return { items, hasMore: items.length >= 36 };
-  }
-  function paged(path, page) {
-    return path + (page > 1 ? '/' + page : '');
   }
   async function search({ page = 1, searchTerm = '', selectedFilters = {} } = {}) {
     const term = text(searchTerm),
@@ -334,15 +387,10 @@ export default function createSource(context) {
     if (!term) {
       const category = sitePath(f.category?.[0], true);
       const route = { views: '/most-viewed', rating: '/best', date: '/newest' }[sort];
-      return catalog(paged(category ? category + (route || '') : route || '/best/weekly', page));
+      return catalog(category ? category + (route || '') : route || '/best/weekly', page);
     }
-    const params = {
-      ...(page > 1 ? { page } : {}),
-      ...({ views: 'views', rating: 'best', date: 'newest', duration: 'longest' }[sort]
-        ? { sort: { views: 'views', rating: 'best', date: 'newest', duration: 'longest' }[sort] }
-        : {}),
-    };
-    return catalog('/search/' + encodeURIComponent(term), params);
+    const order = { views: 'views', rating: 'best', date: 'newest', duration: 'longest' }[sort];
+    return catalog('/search/' + encodeURIComponent(term), page, order ? { sort: order } : {});
   }
   async function loadDetails({ itemId }) {
     const path = sitePath(
@@ -350,6 +398,9 @@ export default function createSource(context) {
     );
     if (!path) return null;
     const { base, html } = await get(path),
+      initial = initials(html),
+      related = (initial.videoPageComponent?.relatedVideos ?? initial.relatedVideosComponent)
+        ?.videoTabInitialData?.videoListProps?.videoThumbProps,
       data = object(
         await context.html.extract(html, {
           fields: {
@@ -359,15 +410,10 @@ export default function createSource(context) {
             poster: { selector: 'video', attr: 'poster' },
             duration: meta('video:duration'),
             overview: meta('og:description'),
-            related: {
-              selector: 'a[href*="/videos/"],a[href*="/movies/"]',
-              all: true,
-              fields: cardFields,
-            },
+            ...(!Array.isArray(related) && { related: cardLinks }),
           },
         }),
       ),
-      initial = initials(html),
       video = object(initial.videoModel),
       title = first(
         video.title,
@@ -375,7 +421,7 @@ export default function createSource(context) {
         data.heading,
         titleFromPath(path),
       ),
-      poster = absolute(first(video.thumbURL, video.thumbnail, data.image, data.poster), base),
+      poster = posterUrl(base, video.thumbURL, video.thumbnail, data.image, data.poster),
       seconds = Number(video.duration ?? data.duration) || null,
       tags = dedupe(
         array(video.categories)
@@ -421,7 +467,10 @@ export default function createSource(context) {
           ],
         },
       ],
-      relatedItems: cards(array(data.related), base, posterMap(initial), itemId).slice(0, 12),
+      relatedItems: (Array.isArray(related)
+        ? publishedCards(related, base, itemId)
+        : cards(array(data.related), base, posterMap(initial), itemId)
+      ).slice(0, 12),
     };
   }
   async function resolveStream({ url }) {
@@ -461,8 +510,8 @@ export default function createSource(context) {
     search,
     loadDetails,
     resolveStream,
-    getPopular: ({ page = 1 }) => catalog(paged('/best/weekly', page)),
-    getLatest: ({ page = 1 }) => catalog(paged('/newest', page)),
+    getPopular: ({ page = 1 } = {}) => catalog('/best/weekly', page),
+    getLatest: ({ page = 1 } = {}) => catalog('/newest', page),
     getRecommendations: async (args) => (await loadDetails(args))?.relatedItems ?? [],
     loadPlaybackGroups: async (args) =>
       args.url ? [] : ((await loadDetails(args))?.playbackGroups ?? []),

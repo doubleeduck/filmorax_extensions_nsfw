@@ -5,9 +5,9 @@
   "id": "filmorax.source.xhamster",
   "name": "xHamster",
   "description": "xHamster catalogue, filters, metadata and native xPlayer streams",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "minAppVersion": "1.0.0",
-  "publisherKeyId": "filmorax.sources",
+  "publisherKeyId": "filmorax.sources.nsfw",
   "entrypoint": "src/index.mjs",
   "permissions": ["http", "html", "settings"],
   "sources": [
@@ -43,38 +43,7 @@
         ],
         "imageOrigins": ["https://xhcdn.com", "https://xhamster.com", "https://flixcdn.com"],
         "streamOrigins": ["https://xhcdn.com"],
-        "cookieDefaults": [
-          {
-            "origin": "https://xhamster.com",
-            "name": "age_verified",
-            "value": "1"
-          },
-          {
-            "origin": "https://xhamster.com",
-            "name": "age_verified_en",
-            "value": "1"
-          },
-          {
-            "origin": "https://xhamster.com",
-            "name": "age",
-            "value": "1"
-          },
-          {
-            "origin": "https://xhamster.com",
-            "name": "adult",
-            "value": "1"
-          },
-          {
-            "origin": "https://xhamster.com",
-            "name": "is_adult",
-            "value": "1"
-          },
-          {
-            "origin": "https://xhamster.com",
-            "name": "agree",
-            "value": "1"
-          }
-        ],
+        "userAgentProfile": "browser",
         "methods": ["GET"],
         "maxConcurrentRequests": 4,
         "allowUserBaseUrl": true,

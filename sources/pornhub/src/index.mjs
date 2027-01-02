@@ -11,12 +11,20 @@ const siteSorts = new Map([
   ['tr', 'source_filter.sort.rating'],
   ['lg', 'source_filter.sort.longest'],
 ]);
-const cardSelector = 'li.videoblock[data-video-vkey]';
-const thumbnailSelector = '.phimage img, img.thumb, a[href*="view_video.php"] img';
+// Mobile lists use a different container and omit the desktop videoblock class.
+// Scope each list so the recommendation carousel never leaks into search.
+const videoCards = (desktop, mobile) => ({
+  selector: desktop + ' li.videoblock[data-video-vkey], ' + mobile + ' > li[data-video-vkey]',
+  all: true,
+  fields: cardFields,
+});
+const thumbnailSelector = '.phimage img, img.thumb, img.videoThumb, a[href*="view_video.php"] img';
 const cardFields = {
   key: { attr: 'data-video-vkey' },
   title: { selector: '.title a', text: true },
   titleHint: { selector: '.title a', attr: 'title' },
+  alt: { selector: 'img.videoThumb', attr: 'alt' },
+  poster: { selector: 'a.imageLink[data-poster]', attr: 'data-poster' },
   thumbnail: { selector: thumbnailSelector, attr: 'data-thumb_url' },
   medium: { selector: thumbnailSelector, attr: 'data-mediumthumb' },
   lazy: { selector: thumbnailSelector, attr: 'data-src' },
@@ -57,9 +65,9 @@ function cards(rows, base, excluded = '') {
   return dedupe(
     array(rows).flatMap((row) => {
       const key = text(row.key);
-      const title = first(row.title, row.titleHint);
+      const title = first(row.title, row.titleHint, row.alt);
       if (!viewKey.test(key) || !title || key === excluded) return [];
-      const poster = posterUrl(base, row.thumbnail, row.medium, row.lazy, row.image);
+      const poster = posterUrl(base, row.thumbnail, row.medium, row.lazy, row.poster, row.image);
       return [
         {
           id: 'pornhub-' + key,
@@ -178,13 +186,14 @@ export default function createSource(context) {
     if (page > 1) url.searchParams.set('page', String(page));
     const response = await request(url.href);
     const pageUrl = response.url || url.href;
-    const listing = term ? '#videoSearchResult' : '#videoCategory';
     const data = object(
       await context.html.extract(
         text(response.body),
         {
           fields: {
-            cards: { selector: listing + ' > ' + cardSelector, all: true, fields: cardFields },
+            cards: term
+              ? videoCards('#videoSearchResult >', '#videoListSearchResults')
+              : videoCards('#videoCategory >', 'ul.videoList.browseVideo-tabSplit'),
             next: { selector: '.page_next a[href]', attr: 'href' },
           },
         },
@@ -220,11 +229,7 @@ export default function createSource(context) {
             poster: meta('og:image'),
             description: meta('og:description'),
             duration: meta('video:duration'),
-            related: {
-              selector: '#relatedVideosListing ' + cardSelector,
-              all: true,
-              fields: cardFields,
-            },
+            related: videoCards('#relatedVideosListing', '#relatedVideos'),
           },
         },
         page,
